@@ -1,0 +1,22 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+scripts/adaption/out/
+scripts/adaption/.venv/
+scripts/cert/
+public/mediapipe/
+
+scripts/local-model/.venv/
+scripts/local-model/base/
+scripts/local-model/merged/
+scripts/local-model/mlx/
+video/work/
+video/assets/
+
+# みんなのランキングの SQLite（参加者のニックネームが入る）
+data/

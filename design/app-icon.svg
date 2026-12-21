@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- アプリのアイコンの前景：予報画面と同じ気圧のメーター。背景の空のグラデーションは scripts/make-icons.sh で敷く（maskable にも使える） -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#2f6fd0"/>
+      <stop offset="0.6" stop-color="#7fb3ea"/>
+      <stop offset="1" stop-color="#ffd2a6"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+  </defs>
+  <path d="M136 330 A120 120 0 0 1 376 330" fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="34" stroke-linecap="round"/>
+  <path d="M136 330 A120 120 0 0 1 350 256" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="350" cy="256" r="26" fill="#ffffff" stroke="#2f6fd0" stroke-width="9"/>
+  <text x="256" y="322" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial" font-weight="800" font-size="66" fill="#ffffff">2026</text>
+</svg>

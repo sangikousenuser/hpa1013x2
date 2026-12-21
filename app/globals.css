@@ -1,0 +1,3104 @@
+/* design/hpa1013x2.sketch に合わせた iOS 26（Liquid Glass）風のスタイル。
+   Liquid Glass（.glass）は内容の上に浮く操作部品（ツールバー・ボタン・タブバー・シート）だけに使う。
+   内容（.card）にはガラスを使わず、読みやすい不透明に近い素材にする。 */
+
+:root {
+  --label: #0b1a2b;
+  --secondary: rgb(60 60 67 / 60%);
+  --tertiary: rgb(60 60 67 / 30%);
+  --separator: rgb(60 60 67 / 20%);
+  --fill: rgb(118 118 128 / 12%);
+  --high: #007aff;
+  --low: #e2620e;
+  --low-text: #c2531a;
+  --link: #0b5fcc;
+  --sky-top: #2f6fd0;
+  --sky-mid: #7fb3ea;
+  --sky-bottom: #ddebf8;
+
+  --font: -apple-system, "SF Pro", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+
+  color-scheme: light;
+}
+
+/* 空の色を登録しておくと、晴れ → 台風に切り替えたときに色がなめらかに変わる */
+@property --sky-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2f6fd0;
+}
+@property --sky-mid {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7fb3ea;
+}
+@property --sky-bottom {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ddebf8;
+}
+/* 太陽（夜は月）の光。時間帯が変わると、色と位置がなめらかに動く */
+@property --sun-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(255 250 225 / 35%);
+}
+@property --sun-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 82%;
+}
+@property --sun-y {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 6%;
+}
+@property --cloud {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(255 255 255 / 60%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background-color: var(--sky-bottom);
+  -webkit-text-size-adjust: 100%;
+  transition:
+    --sky-top 1.6s ease,
+    --sky-mid 1.6s ease,
+    --sky-bottom 1.6s ease,
+    --sun-glow 1.6s ease,
+    --sun-x 1.6s ease,
+    --sun-y 1.6s ease,
+    --cloud 1.6s ease,
+    background-color 1.6s ease;
+}
+
+/* iOS の PWA（standalone + viewport-fit=cover）では body の background-attachment: fixed が
+   起動直後や画面下部の安全領域まで塗られず白くなるため、上下に余裕を持たせた固定レイヤーで空を描く */
+.sky-backdrop {
+  position: fixed;
+  top: -60px;
+  right: 0;
+  bottom: -120px;
+  left: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at var(--sun-x) var(--sun-y), var(--sun-glow), transparent 45%),
+    linear-gradient(170deg in oklab, var(--sky-top) 6%, var(--sky-mid) 54%, var(--sky-bottom) 92%);
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--label);
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-wrap: pretty;
+  transition: color 0.6s;
+
+  /* 空の雲。ガラスの下に何かがあると、透け感が伝わる */
+  &::before,
+  &::after {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--cloud);
+    filter: blur(48px);
+    pointer-events: none;
+  }
+  /* 雲はゆっくり流れる */
+  &::before {
+    inset: 14% -20% auto 45%;
+    height: 140px;
+    animation: cloud-drift 38s ease-in-out infinite alternate;
+  }
+  &::after {
+    inset: 60% 45% auto -30%;
+    height: 160px;
+    animation: cloud-drift 46s ease-in-out -12s infinite alternate-reverse;
+  }
+}
+
+@keyframes cloud-drift {
+  to {
+    translate: -18vw 3vh;
+  }
+}
+
+/* 雨。気圧が低い日だけ降る。カードのすりガラス越しにもぼやけて見える */
+html::after {
+  content: "";
+  position: fixed;
+  inset: -20% -30%;
+  z-index: -1;
+  background-image:
+    radial-gradient(1px 16px at 50% 50%, rgb(255 255 255 / 55%), transparent),
+    radial-gradient(0.8px 11px at 50% 50%, rgb(255 255 255 / 40%), transparent);
+  background-size: 47px 130px, 29px 90px;
+  background-position: 0 0, 13px 40px;
+  rotate: 12deg;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s;
+}
+
+html:has(body[data-sky="low"])::after {
+  opacity: 1;
+  animation: rain 0.55s linear infinite;
+}
+
+@keyframes rain {
+  to {
+    background-position: 0 260px, 13px 310px;
+  }
+}
+
+html[data-sky="low"],
+body[data-sky="low"] {
+  --sky-top: #46607e;
+  --sky-mid: #8aa1b8;
+  --sky-bottom: #d9e1e8;
+  --sun-glow: rgb(255 255 255 / 0%);
+  --cloud: rgb(220 228 236 / 55%);
+}
+
+/* ---------- 時間帯の空（html の data-time は lib/timeOfDay.ts が付ける） ---------- */
+
+/* 朝焼け：東の低い所がオレンジ、上はまだ青紫 */
+html[data-time="dawn"] {
+  --sky-top: #5a6db0;
+  --sky-mid: #e7a6b6;
+  --sky-bottom: #ffe1bd;
+  --sun-glow: rgb(255 214 160 / 75%);
+  --sun-x: 18%;
+  --sun-y: 96%;
+  --cloud: rgb(255 226 228 / 55%);
+}
+
+/* 夕焼け：上は藍色、地平線に向かって茜色から金色へ */
+html[data-time="dusk"] {
+  --sky-top: #2f3b7e;
+  --sky-mid: #e9775f;
+  --sky-bottom: #ffc46e;
+  --sun-glow: rgb(255 150 80 / 80%);
+  --sun-x: 80%;
+  --sun-y: 98%;
+  --cloud: rgb(255 186 160 / 50%);
+}
+
+/* 夜：紺色の空に月明かり。雲は薄く */
+html[data-time="night"] {
+  --sky-top: #070d22;
+  --sky-mid: #17234b;
+  --sky-bottom: #2d3b68;
+  --sun-glow: rgb(200 215 255 / 22%);
+  --sun-x: 80%;
+  --sun-y: 10%;
+  --cloud: rgb(140 160 210 / 14%);
+}
+
+/* 低気圧の日は時間帯の色を曇らせる */
+html[data-time="dawn"][data-sky="low"],
+html[data-time="dawn"] body[data-sky="low"] {
+  --sky-top: #4f5a78;
+  --sky-mid: #a59aa6;
+  --sky-bottom: #ddd3cc;
+  --sun-glow: rgb(255 220 190 / 20%);
+  --cloud: rgb(226 220 226 / 55%);
+}
+html[data-time="dusk"][data-sky="low"],
+html[data-time="dusk"] body[data-sky="low"] {
+  --sky-top: #3a3e5e;
+  --sky-mid: #9a7a80;
+  --sky-bottom: #d6b9a6;
+  --sun-glow: rgb(255 170 120 / 25%);
+  --cloud: rgb(214 196 196 / 50%);
+}
+html[data-time="night"][data-sky="low"],
+html[data-time="night"] body[data-sky="low"] {
+  --sky-top: #0d1118;
+  --sky-mid: #252d38;
+  --sky-bottom: #3b4553;
+  --sun-glow: rgb(255 255 255 / 0%);
+  --cloud: rgb(120 130 145 / 22%);
+}
+
+/* 星。夜で、雨でない日だけまたたく */
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(1.4px 1.4px at 23px 41px, #fff, transparent),
+    radial-gradient(1px 1px at 141px 97px, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 77px 163px, #fff, transparent),
+    radial-gradient(1px 1px at 189px 21px, rgb(255 255 255 / 80%), transparent),
+    radial-gradient(1.6px 1.6px at 251px 133px, #fff, transparent),
+    radial-gradient(1px 1px at 311px 61px, rgb(255 255 255 / 70%), transparent);
+  background-size: 340px 200px;
+  mask-image: linear-gradient(#000 30%, transparent 75%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.6s;
+}
+html[data-time="night"]:not(:has(body[data-sky="low"]))::before {
+  opacity: 1;
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 440px);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
+}
+
+/* 今日の予報は、画面の高さに合わせてメーターを縮め、スクロールせずに全部見せる */
+main:has(> .forecast) {
+  height: 100dvh;
+  /* タブバー（高さ 63px、下から max(16px, 安全領域)）のすぐ上まで使う */
+  padding-bottom: calc(71px + max(16px, env(safe-area-inset-bottom)));
+}
+.forecast {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  /* メーターを縮めきっても入らない低い画面では、予報の中だけスクロールする（タブバーに隠さない） */
+  overflow-y: auto;
+
+  & > * {
+    flex-shrink: 0;
+  }
+  & > :last-child {
+    margin-block-end: 0;
+  }
+  /* 余った高さはメーターに回す。メーターは 72〜180px の間で伸び縮みし、カードからはみ出さない */
+  & > .today {
+    display: flex;
+    flex: 1 1 auto;
+    /* 0 にすると下のカードが増えたとき中身ごとつぶれて重なる。中身の最小（メーターは 72px）までにとどめる */
+    min-height: auto;
+    flex-direction: column;
+  }
+  & .meter {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 72px;
+    max-height: 180px;
+    margin-block: auto;
+  }
+}
+
+/* 低い画面（Safari のバーが出ている小さめの iPhone など）では、文章を 2 行にして詰める */
+@media (height < 700px) {
+  main:has(> .forecast) .nav-head {
+    margin: 14px 0 12px;
+
+    & h1 {
+      font-size: 28px;
+    }
+  }
+  .forecast {
+    & .clamp {
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+    & .card {
+      margin-block-end: 8px;
+      padding-block: 12px 14px;
+    }
+    & .alert-band {
+      margin-block-end: 8px;
+      padding-block: 7px;
+    }
+  }
+}
+
+/* 文章は 3 行まで。続きは「くわしく」のシートで読む */
+.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* 見出しだけ文節で改行する。本文は普通に折り返す */
+h1,
+h2,
+.caption {
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+/* ---------- ナビゲーション（大きいタイトル） ---------- */
+
+.nav-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 18px;
+  color: #fff;
+  text-shadow: 0 1px 12px rgb(11 26 43 / 18%);
+
+  & p {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  & h1 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+}
+
+/* ---------- 素材 ---------- */
+
+/* 内容：文字が読めるよう白を厚めにした、すりガラスの素材。
+   縁の光と上からの照り返しで、操作部品の Liquid Glass と同じ質感にそろえる */
+.card {
+  position: relative;
+  margin-block-end: 12px;
+  padding: 18px 20px 20px;
+  border-radius: 28px;
+  background:
+    linear-gradient(170deg, rgb(255 255 255 / 40%), rgb(255 255 255 / 0%) 35%),
+    rgb(255 255 255 / 62%);
+  backdrop-filter: blur(28px) saturate(190%) brightness(1.04);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 60%),
+    inset 0 1.5px 1px rgb(255 255 255 / 90%),
+    inset 0 -1px 2px rgb(255 255 255 / 30%),
+    0 8px 28px rgb(11 26 43 / 12%);
+}
+
+/* 空が暗い日（台風など）は白を少し厚くして文字を読みやすく保つ */
+body[data-sky="low"] .card {
+  background:
+    linear-gradient(170deg, rgb(255 255 255 / 40%), rgb(255 255 255 / 0%) 35%),
+    rgb(255 255 255 / 74%);
+}
+
+/* 操作部品：Liquid Glass（.regular）。
+   背景を少しだけぼかして彩度を上げ、縁に光の反射（スペキュラー）を入れる */
+.glass {
+  --glass-tint: rgb(255 255 255 / 20%);
+  position: relative;
+  border: 0;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 45%), rgb(255 255 255 / 0%) 42%, rgb(255 255 255 / 0%) 70%, rgb(255 255 255 / 22%)),
+    var(--glass-tint);
+  backdrop-filter: blur(8px) saturate(185%) brightness(1.06);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 55%),
+    inset 0 1.5px 1px rgb(255 255 255 / 85%),
+    inset 0 -1px 2px rgb(255 255 255 / 35%),
+    inset 0 0 14px rgb(255 255 255 / 18%),
+    0 6px 20px rgb(11 26 43 / 14%);
+}
+
+/* .interactive()：押すと少し縮んで明るくなる */
+.glass-interactive {
+  transition: scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.2s;
+
+  &:active {
+    scale: 0.94;
+    filter: brightness(1.12);
+  }
+}
+
+/* .regular.tint(.blue)：主要な操作に使う */
+.glass-prominent {
+  --glass-tint: rgb(0 122 255 / 88%);
+  color: #fff;
+}
+
+/* GlassEffectContainer：近くのガラスは1枚にまとめる（ガラスはガラスを透かせない） */
+.glass-group {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+
+  & > * + * {
+    margin-inline-start: -4px;
+  }
+}
+
+.caption {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--secondary);
+}
+
+.muted {
+  color: var(--secondary);
+}
+
+/* ---------- ボタン ---------- */
+
+.icon-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--label);
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:active {
+    background: rgb(255 255 255 / 35%);
+  }
+  &:focus-visible,
+  &:has(select:focus-visible) {
+    outline: 2px solid var(--high);
+    outline-offset: -2px;
+  }
+  & svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* メニューはネイティブの select を透明にして重ねる（iOS ではシステムのメニューが開く） */
+  & select {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.button {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-block: 12px;
+  padding: 14px 20px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: scale 0.2s, opacity 0.2s;
+
+  &:active {
+    scale: 0.97;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--high);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.button-glass {
+  color: var(--link);
+}
+
+.text-button {
+  display: block;
+  margin: 4px auto 0;
+  padding: 8px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--link);
+  cursor: pointer;
+}
+
+/* ---------- 今日の予報 ---------- */
+
+.equation-wrap {
+  position: relative;
+}
+.equation-theme {
+  display: none;
+}
+.exact-target {
+  margin: 4px 0 0;
+  color: var(--high);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* 数字が止まってから一度だけテーマの式を見せ、実際の内訳に戻す */
+@media (prefers-reduced-motion: no-preference) {
+  .equation-wrap.is-reached {
+    & .equation {
+      animation: equation-out 2.2s 0.9s ease-in-out;
+    }
+    & .equation-theme {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      color: var(--high);
+      font: 800 clamp(25px, 8vw, 36px) / 1.1 var(--font-rounded);
+      text-shadow: 0 2px 14px rgb(255 214 10 / 60%);
+      pointer-events: none;
+      animation: equation-in 2.2s 0.9s ease-in-out;
+    }
+  }
+}
+@keyframes equation-out {
+  0%, 100% { opacity: 1; }
+  12%, 88% { opacity: 0; }
+}
+@keyframes equation-in {
+  0%, 10%, 90%, 100% { opacity: 0; scale: 0.94; }
+  23%, 77% { opacity: 1; scale: 1; }
+}
+
+.evidence {
+  padding-inline-start: 1.4em;
+  line-height: 1.55;
+
+  & li + li {
+    margin-top: 6px;
+  }
+}
+
+.equation {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0;
+
+  & .term {
+    display: grid;
+  }
+  & small {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--secondary);
+  }
+  & b {
+    font-family: var(--font-rounded);
+    font-size: clamp(26px, 8.4vw, 36px);
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  & .op {
+    padding-block-end: 4px;
+    font-size: 22px;
+    color: var(--secondary);
+  }
+}
+
+.high {
+  color: var(--high);
+}
+.low {
+  color: var(--low);
+}
+
+.meter {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  overflow: visible;
+}
+.meter-track {
+  fill: none;
+  stroke: rgb(60 60 67 / 12%);
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+.meter-progress {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+.meter-target {
+  stroke: var(--high);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.meter-knob {
+  fill: #fff;
+  stroke-width: 3;
+}
+.meter-glow {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* 2026 に届いたら、針が脈打つ */
+.is-reached .meter-glow {
+  animation: knob-pulse 1.8s ease-out infinite;
+}
+.is-reached .meter-value {
+  animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes knob-pulse {
+  from {
+    opacity: 0.45;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 2.6;
+  }
+}
+.meter-small {
+  font-size: 11px;
+  fill: var(--secondary);
+}
+.meter-target-label {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--high);
+}
+.meter-caption {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--secondary);
+}
+.meter-value {
+  font-family: var(--font-rounded);
+  font-size: 30px;
+  font-weight: 800;
+  fill: var(--label);
+}
+
+.advice-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+
+  &::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--dot, var(--low));
+  }
+}
+
+.advice {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgb(11 26 43 / 90%);
+}
+
+.meta {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--secondary);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+  border-radius: 22px;
+
+  & .row-day {
+    display: grid;
+    min-width: 64px;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.3;
+
+    & small {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--secondary);
+    }
+  }
+  & .row-eq {
+    flex: 1;
+    font-family: var(--font-rounded);
+    font-size: clamp(15px, 4.6vw, 18px);
+    white-space: nowrap;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  & .row-gap {
+    white-space: nowrap;
+    font-family: var(--font-rounded);
+    font-size: 17px;
+    font-weight: 700;
+  }
+}
+
+/* 明日の朝：「明日」のカードの 2 段目。起きる時間を大きく、右でいつもの時間を変えられる */
+.row.tomorrow {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding-block: 10px;
+}
+.wake {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 12px;
+  padding-block-start: 7px;
+  border-block-start: 1px solid rgb(60 60 67 / 14%);
+
+  & .row-day {
+    display: grid;
+    min-width: 64px;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.3;
+
+    & small {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--secondary);
+    }
+  }
+  & .wake-at {
+    display: grid;
+    flex: 1;
+    line-height: 1.2;
+
+    & b {
+      font-family: var(--font-rounded);
+      font-size: 24px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    & small {
+      font-size: 12px;
+      color: var(--secondary);
+    }
+  }
+  & .wake-usual {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+
+    & small {
+      font-size: 11px;
+      color: var(--secondary);
+    }
+    & input {
+      padding: 3px 8px;
+      border: 0;
+      border-radius: 10px;
+      background: rgb(118 118 128 / 12%);
+      color: inherit;
+      font: inherit;
+      font-family: var(--font-rounded);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.footnote {
+  margin: 8px 4px;
+  font-size: 12px;
+  color: rgb(11 26 43 / 70%);
+  text-align: center;
+}
+
+.error {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 85%);
+  font-size: 14px;
+  color: #b42318;
+}
+
+.is-loading {
+  opacity: 0.75;
+  transition: opacity 0.2s;
+
+  /* 読み込み中は、光がカードの上をなぞる */
+  & .card {
+    overflow: hidden;
+  }
+  & .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 55%) 50%, transparent 70%);
+    translate: -100% 0;
+    animation: shimmer 1.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+}
+
+.skeleton {
+  & .bar {
+    display: block;
+    width: 55%;
+    height: 14px;
+    margin-block: 12px;
+    border-radius: 7px;
+    background: linear-gradient(100deg, var(--fill) 30%, rgb(255 255 255 / 75%) 50%, var(--fill) 70%) 0 0 / 300% 100%;
+    animation: shimmer-bg 1.4s ease-in-out infinite;
+  }
+  & .wide {
+    width: 85%;
+  }
+  & .arc {
+    width: 100%;
+    height: 150px;
+    border-radius: 150px 150px 16px 16px;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@keyframes shimmer-bg {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ---------- 髪質の登録 ---------- */
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--fill);
+  cursor: pointer;
+
+  & img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  & input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  &:has(input:focus-visible) {
+    outline: 3px solid var(--high);
+    outline-offset: 2px;
+  }
+}
+
+.photo-caption {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 700;
+
+  & svg {
+    width: 26px;
+    height: 22px;
+    margin-bottom: 4px;
+    color: var(--high);
+  }
+  & small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--secondary);
+  }
+  img ~ & {
+    align-self: end;
+    width: 100%;
+    padding: 6px;
+    color: #fff;
+    background: rgb(0 0 0 / 35%);
+
+    & svg,
+    & small {
+      display: none;
+    }
+  }
+}
+
+.hint {
+  margin: 12px 0;
+  font-size: 13px;
+  color: rgb(60 60 67 / 70%);
+}
+
+/* iOS のセグメンテッドコントロール（中身はラジオボタン） */
+.segmented {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+
+  & legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  & .segments {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    padding: 2px;
+    border-radius: 10px;
+    background: var(--fill);
+  }
+  & label {
+    position: relative;
+    padding: 6px 2px;
+    border-radius: 8px;
+    font-size: 13px;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &:has(input:checked) {
+      font-weight: 700;
+      background: #fff;
+      box-shadow: 0 3px 8px rgb(0 0 0 / 12%);
+    }
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--high);
+    }
+  }
+  & input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.result {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+
+  & strong {
+    font-size: 17px;
+  }
+}
+
+/* ---------- 今夜の髪 ---------- */
+
+.compare {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+
+  & .term {
+    display: grid;
+  }
+  & small {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--secondary);
+  }
+  & b {
+    font-family: var(--font-rounded);
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  & .arrow {
+    width: 22px;
+    margin-bottom: 14px;
+    color: var(--tertiary);
+  }
+}
+
+/* 今夜の髪：数字より先に「少し広がる」などの言葉を大きく出す */
+.compare.words {
+  align-items: center;
+
+  & b {
+    font-size: 24px;
+    white-space: nowrap;
+  }
+  & .hpa {
+    font-size: 13px;
+    color: var(--secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  & .arrow {
+    margin-bottom: 0;
+  }
+}
+
+.chip {
+  margin-inline-start: auto;
+  margin-bottom: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: var(--font-rounded);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--low-text);
+  background: rgb(226 98 14 / 14%);
+
+  &.plus {
+    color: var(--high);
+    background: rgb(0 122 255 / 12%);
+  }
+}
+
+/* iOS のチェックマーク付きリスト（中身はラジオボタン） */
+.choice-list {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  & legend {
+    margin: 0 0 4px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--secondary);
+  }
+  & label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    font-size: 17px;
+    cursor: pointer;
+
+    &:not(:last-child) {
+      border-bottom: 0.5px solid var(--separator);
+    }
+    & span:first-of-type {
+      flex: 1;
+    }
+    & .value {
+      font-size: 15px;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    &::after {
+      content: "";
+      width: 16px;
+      height: 13px;
+    }
+    &:has(input:checked)::after {
+      animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='13'%3E%3Cpath d='M1.5 7l4.5 4.5L14.5 1.5' fill='none' stroke='%23007aff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;
+    }
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--high);
+      outline-offset: -2px;
+      border-radius: 8px;
+    }
+  }
+  & input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+
+  & li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 8px;
+    font-variant-numeric: tabular-nums;
+
+    &:not(:last-child) {
+      border-bottom: 0.5px solid var(--separator);
+    }
+  }
+}
+
+/* ---------- はじめに ---------- */
+
+.intro {
+  container-type: inline-size;
+
+  & .example {
+    margin: 8px 0 12px;
+    font-family: var(--font-rounded);
+    font-size: min(7.5cqi, 24px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    & span {
+      font-size: 0.65em;
+      color: var(--secondary);
+    }
+  }
+  & p {
+    margin: 0 0 10px;
+    font-size: 15px;
+  }
+  & ol {
+    margin: 0;
+    padding-inline-start: 1.3em;
+    font-size: 15px;
+
+    & li + li {
+      margin-top: 6px;
+    }
+  }
+}
+
+/* ---------- 上部：小さいタイトルと scroll edge effect ---------- */
+
+.nav-inline {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  height: calc(env(safe-area-inset-top) + 48px);
+  padding-top: env(safe-area-inset-top);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--label);
+  background: linear-gradient(rgb(255 255 255 / 55%), rgb(255 255 255 / 0%));
+  backdrop-filter: blur(10px);
+  mask-image: linear-gradient(#000 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .nav-inline {
+    animation: nav-inline-in linear both;
+    animation-timeline: scroll(root);
+    animation-range: 40px 96px;
+  }
+}
+
+@keyframes nav-inline-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- 浮いているタブバー ---------- */
+
+/* タブバーと、予報の画面だけに出る＋ボタンを横に並べる台 */
+.tab-dock {
+  position: fixed;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  width: min(calc(100% - 40px), 400px);
+  margin-inline: auto;
+  pointer-events: none;
+
+  & > * {
+    pointer-events: auto;
+  }
+}
+
+.tab-add {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: 58px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--high);
+  animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  & svg {
+    width: 24px;
+    height: 24px;
+  }
+  &:active {
+    scale: 0.92;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--high);
+  }
+}
+
+.tab-bar {
+  position: relative;
+  display: flex;
+  flex: 1;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 999px;
+  transition: flex 0.35s cubic-bezier(0.3, 1.2, 0.5, 1);
+
+  /* 選んでいるタブの丸。タブを変えると、ばねのように滑って移る */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: calc((100% - 8px) / var(--tabs, 3));
+    border-radius: 999px;
+    background: rgb(255 255 255 / 65%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%);
+    translate: calc(var(--active, 0) * 100%) 0;
+    transition:
+      translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
+      width 0.35s cubic-bezier(0.3, 1.2, 0.5, 1);
+  }
+  &:not(:has([aria-current="page"]))::before {
+    opacity: 0;
+  }
+
+  & a {
+    display: grid;
+    flex: 1;
+    justify-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 0 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    color: rgb(60 60 67 / 85%);
+    transition: background 0.25s, scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+
+    & svg {
+      width: 26px;
+      height: 22px;
+    }
+    &:active {
+      scale: 0.92;
+    }
+    position: relative;
+    transition:
+      color 0.3s,
+      scale 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+
+    &[aria-current="page"] {
+      font-weight: 700;
+      color: var(--high);
+    }
+    &[aria-current="page"] svg {
+      animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--high);
+    }
+  }
+
+  /* 下にスクロールしたら、選んでいるタブだけの小さい丸になる */
+  &[data-minimized] {
+    flex: 0 0 64px;
+
+    &::before {
+      width: calc(100% - 8px);
+      translate: 0 0;
+    }
+
+    & a:not([aria-current="page"]) {
+      display: none;
+    }
+    & span {
+      display: none;
+    }
+    & a {
+      padding-block: 13px;
+    }
+  }
+}
+
+/* ---------- シート ---------- */
+
+.sheet {
+  --glass-tint: rgb(255 255 255 / 66%);
+  position: fixed;
+  inset: auto 0 max(8px, env(safe-area-inset-bottom));
+  width: min(calc(100% - 16px), 440px);
+  max-width: none;
+  max-height: 82dvh;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: 40px;
+  color: var(--label);
+  backdrop-filter: blur(24px) saturate(185%) brightness(1.06);
+  overflow: auto;
+  overscroll-behavior: contain;
+  transition:
+    translate 0.4s cubic-bezier(0.3, 1.15, 0.5, 1),
+    opacity 0.25s,
+    overlay 0.4s allow-discrete,
+    display 0.4s allow-discrete;
+
+  &:not([open]) {
+    translate: 0 110%;
+    opacity: 0;
+  }
+  @starting-style {
+    &[open] {
+      translate: 0 110%;
+      opacity: 0;
+    }
+  }
+  &::backdrop {
+    background: rgb(11 26 43 / 0%);
+    transition: background 0.3s, overlay 0.4s allow-discrete, display 0.4s allow-discrete;
+  }
+  &[open]::backdrop {
+    background: rgb(11 26 43 / 18%);
+  }
+  @starting-style {
+    &[open]::backdrop {
+      background: rgb(11 26 43 / 0%);
+    }
+  }
+}
+
+.sheet-body {
+  padding: 6px 24px 24px;
+
+  /* つまみ（grabber） */
+  &::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 0 auto 8px;
+    border-radius: 3px;
+    background: rgb(60 60 67 / 30%);
+  }
+  & > p {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  & dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    margin: 0 0 12px;
+    font-size: 15px;
+  }
+  & dt,
+  & dd {
+    margin: 0;
+    padding-block: 9px;
+    border-bottom: 0.5px solid var(--separator);
+  }
+  & dt {
+    color: rgb(60 60 67 / 70%);
+  }
+  & dd {
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  & .sheet-note {
+    font-size: 12px;
+    color: var(--secondary);
+  }
+}
+
+.sheet-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  margin-bottom: 12px;
+
+  & h2 {
+    grid-column: 2;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    text-align: center;
+  }
+}
+
+/* シートの上はガラスなので、閉じるボタンはガラスを重ねず塗りにする */
+.sheet-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--label);
+  background: rgb(118 118 128 / 16%);
+  cursor: pointer;
+
+  & svg {
+    width: 14px;
+    height: 14px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--high);
+  }
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--link);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--high);
+    outline-offset: 2px;
+  }
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+
+  & .link-button {
+    white-space: nowrap;
+  }
+}
+
+/* ---------- 登録・今夜の髪の部品 ---------- */
+
+.button-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  & svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.button-row {
+  display: flex;
+  gap: 10px;
+
+  & .button {
+    margin-block: 12px 4px;
+  }
+  & .button-icon {
+    flex: none;
+    width: auto;
+    padding-inline: 18px;
+  }
+}
+
+.alt-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+
+  & .text-button {
+    margin: 0;
+  }
+}
+
+.segmented legend small,
+.choice-list legend small {
+  margin-inline-start: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--high);
+  background: rgb(0 122 255 / 10%);
+}
+
+.result-main {
+  display: grid;
+  margin: 0 0 12px;
+
+  & strong {
+    font-size: 24px;
+    font-weight: 800;
+  }
+  & span {
+    font-size: 14px;
+    color: var(--secondary);
+  }
+}
+
+.shot-guide {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 10px 0 8px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--secondary);
+    background: var(--fill);
+    animation: rise 0.5s calc(var(--i) * 80ms + 150ms) cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  }
+  & svg {
+    width: 40px;
+    height: 40px;
+    color: var(--high);
+  }
+}
+
+.sheet-advice {
+  font-size: 16px !important;
+}
+.sheet-sub {
+  margin: 16px 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--secondary);
+}
+
+/* ---------- 分析の進み具合 ---------- */
+
+.analyze {
+  margin-block: 4px 12px;
+}
+
+.analyze-bar {
+  --glass-tint: rgb(11 26 43 / 30%);
+  position: relative;
+  height: 56px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  color: #fff;
+}
+
+.analyze-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0%) 0 14px, rgb(255 255 255 / 16%) 14px 28px) 0 0 / 60px 100%,
+    linear-gradient(90deg, #4aa3ff, var(--high));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+  transition: width 0.45s cubic-bezier(0.3, 1, 0.5, 1);
+  animation: stripes 0.9s linear infinite;
+}
+
+@keyframes stripes {
+  to {
+    background-position: 60px 0, 0 0;
+  }
+}
+
+.analyze-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding-inline: 22px;
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgb(11 26 43 / 35%);
+
+  & b {
+    font-family: var(--font-rounded);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.analyze-steps {
+  display: grid;
+  gap: 2px;
+  padding-block: 10px;
+  list-style: none;
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    font-size: 16px;
+    color: var(--secondary);
+    transition: color 0.3s;
+
+    &::before {
+      content: "";
+      flex: none;
+      width: 22px;
+      height: 22px;
+      border: 2px solid rgb(60 60 67 / 25%);
+      border-radius: 50%;
+    }
+    & small {
+      margin-inline-start: auto;
+      font-size: 13px;
+    }
+  }
+  & [data-state="running"] {
+    font-weight: 700;
+    color: var(--label);
+
+    &::before {
+      border-color: rgb(0 122 255 / 20%);
+      border-top-color: var(--high);
+      animation: spin 0.8s linear infinite;
+    }
+  }
+  & [data-state="done"] {
+    color: var(--label);
+
+    &::before {
+      border: 0;
+      background: var(--high) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cpath d='M1 5l3.5 3.5L11 1.5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;
+      animation: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+  }
+  & [data-state="failed"]::before {
+    border-style: dashed;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* ---------- ガイド付きカメラ ---------- */
+
+.camera {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: #fff;
+  background: #000;
+
+  &::backdrop {
+    background: #000;
+  }
+  & video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* 鏡のように見せる（撮る写真は元の向き） */
+    scale: -1 1;
+  }
+}
+
+.camera-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.camera-dim {
+  fill: rgb(0 0 0 / 50%);
+}
+.camera-oval {
+  fill: none;
+  stroke: rgb(255 255 255 / 85%);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 6;
+  transition: stroke 0.3s;
+
+  &.is-ok {
+    stroke: #34c759;
+    stroke-dasharray: none;
+  }
+}
+.camera-face {
+  fill: none;
+  stroke: rgb(255 255 255 / 35%);
+  stroke-width: 1.5;
+}
+/* 左右に振る範囲。緑の 3 か所（左・正面・右）を通れば撮れる。点の位置は GuidedCamera が毎フレーム --v に書く */
+.sweep-gauge {
+  --v: 0.5;
+  position: relative;
+  height: 12px;
+  margin: 12px 8px 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 22%);
+  transition: opacity 0.3s;
+}
+.sweep-zone {
+  position: absolute;
+  inset-block: 0;
+  border-radius: inherit;
+  background: rgb(52 199 89 / 40%);
+  transition: background 0.3s;
+
+  &.is-done {
+    background: #34c759;
+  }
+}
+.sweep-dot {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--v) * 100%);
+  width: 22px;
+  height: 22px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #ffd60a;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 40%);
+  translate: -50% -50%;
+  transition: left 0.1s linear, background 0.2s;
+
+  .is-ok > & {
+    background: #34c759;
+  }
+}
+.sweep-labels {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 4px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+/* 向く方向を示す矢印。鏡に映った自分が向く方へ流れる */
+.camera-arrow {
+  position: absolute;
+  top: 38%;
+  display: flex;
+  gap: 2px;
+
+  & span {
+    width: 22px;
+    height: 22px;
+    border: solid #fff;
+    border-width: 4px 4px 0 0;
+    border-radius: 2px;
+    filter: drop-shadow(0 1px 4px rgb(0 0 0 / 50%));
+    animation: chevron 1.2s ease-in-out infinite;
+  }
+  & span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  & span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  &.is-right {
+    right: 6%;
+
+    & span {
+      rotate: 45deg;
+    }
+  }
+  &.is-left {
+    left: 6%;
+    flex-direction: row-reverse;
+
+    & span {
+      rotate: -135deg;
+    }
+  }
+}
+
+@keyframes chevron {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.camera-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: flash-soft 0.5s ease-out forwards;
+}
+@keyframes flash-soft {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.camera-top {
+  position: absolute;
+  inset: max(12px, env(safe-area-inset-top)) 16px auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.camera-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    width: 34px;
+    height: 44px;
+    border: 2px solid rgb(255 255 255 / 45%);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.3s, scale 0.3s;
+  }
+  & li[aria-current="step"] {
+    border-color: #fff;
+    scale: 1.12;
+  }
+  & li.is-done {
+    border-color: #34c759;
+  }
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    scale: -1 1;
+    animation: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+}
+
+.camera-icon {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  --glass-tint: rgb(0 0 0 / 25%);
+}
+
+.camera-panel {
+  --glass-tint: rgb(0 0 0 / 35%);
+  position: absolute;
+  inset: auto 12px max(12px, env(safe-area-inset-bottom));
+  padding: 16px 20px 8px;
+  border-radius: 32px;
+  text-align: center;
+
+  & h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+  }
+  & p {
+    margin: 4px 0;
+  }
+}
+.camera-count {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+.camera-sub {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.camera-status {
+  min-height: 1.5em;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffd60a;
+
+  &.is-ok {
+    color: #34c759;
+  }
+}
+.camera-actions {
+  display: flex;
+  gap: 10px;
+
+  & .button {
+    margin-block: 8px;
+  }
+  & .button-glass {
+    --glass-tint: rgb(255 255 255 / 15%);
+    color: #fff;
+  }
+}
+
+/* ---------- 低い画面（Safari のバーが出ている iPhone など）を詰める ---------- */
+
+@media (height < 760px) {
+  .nav-head {
+    margin: 8px 0 10px;
+
+    & h1 {
+      font-size: 28px;
+    }
+    & p {
+      font-size: 13px;
+    }
+  }
+  .card {
+    margin-block-end: 10px;
+    padding: 14px 16px;
+  }
+  .equation {
+    font-size: clamp(24px, 7.6vw, 32px);
+  }
+  .clamp {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .choice-list label {
+    min-height: 38px;
+  }
+  .button {
+    min-height: 48px;
+    margin-block: 8px;
+    padding-block: 12px;
+  }
+  .shot-guide svg {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* ---------- 動き ---------- */
+
+/* 画面を開くと、見出しとカードが下から順に浮かび上がる */
+.nav-head,
+.card,
+main > .button {
+  animation: rise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.card:nth-child(2) {
+  animation-delay: 70ms;
+}
+.card:nth-child(3) {
+  animation-delay: 140ms;
+}
+.card:nth-child(n + 4),
+main > .button {
+  animation-delay: 210ms;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    scale: 0.97;
+  }
+}
+
+.fade-in {
+  animation: fade-in 0.5s ease both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes pop {
+  from {
+    scale: 0.7;
+  }
+}
+
+/* ---------- アクセシビリティ ---------- */
+
+@media (prefers-reduced-transparency: reduce) {
+  .card,
+  .glass,
+  .nav-inline {
+    background: rgb(255 255 255 / 96%);
+    backdrop-filter: none;
+  }
+  .glass-prominent {
+    background: var(--high);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass {
+    box-shadow:
+      inset 0 0 0 1.5px rgb(11 26 43 / 45%),
+      0 6px 20px rgb(11 26 43 / 14%);
+  }
+  .card {
+    box-shadow: inset 0 0 0 1px rgb(11 26 43 / 30%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::backdrop {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+.select-field {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+
+  & select {
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--fill);
+    font-size: 15px;
+    font-weight: 400;
+  }
+}
+
+.compare {
+  & .dim {
+    color: rgb(11 26 43 / 60%);
+  }
+  & + .advice {
+    margin-top: 10px;
+  }
+}
+
+/* ---------- ダークモード（夜） ---------- */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --label: #f2f5fa;
+  --secondary: rgb(235 235 245 / 62%);
+  --tertiary: rgb(235 235 245 / 30%);
+  --separator: rgb(84 84 88 / 55%);
+  --fill: rgb(118 118 128 / 26%);
+  --high: #0a84ff;
+  --low: #ff9f0a;
+  --low-text: #ffb340;
+  --link: #64a8ff;
+
+  & .card {
+    background:
+      linear-gradient(170deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 0%) 35%),
+      rgb(26 31 46 / 60%);
+    backdrop-filter: blur(28px) saturate(160%);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 12%),
+      inset 0 1px 0 rgb(255 255 255 / 22%),
+      0 8px 28px rgb(0 0 0 / 35%);
+  }
+  & body[data-sky="low"] .card {
+    background:
+      linear-gradient(170deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 0%) 35%),
+      rgb(26 31 40 / 72%);
+  }
+  & .glass {
+    background:
+      linear-gradient(160deg, rgb(255 255 255 / 16%), rgb(255 255 255 / 0%) 42%, rgb(255 255 255 / 0%) 70%, rgb(255 255 255 / 8%)),
+      var(--glass-tint);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 16%),
+      inset 0 1px 0 rgb(255 255 255 / 28%),
+      0 6px 20px rgb(0 0 0 / 35%);
+  }
+  & .glass:not(.glass-prominent, .camera-panel, .camera-icon, .analyze-bar) {
+    --glass-tint: rgb(40 46 64 / 40%);
+  }
+  & .glass-prominent {
+    --glass-tint: rgb(10 132 255 / 85%);
+  }
+  & .sheet {
+    --glass-tint: rgb(28 32 46 / 86%);
+  }
+  & .tab-bar::before {
+    background: rgb(255 255 255 / 14%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%);
+  }
+  & .tab-bar a {
+    color: rgb(235 235 245 / 75%);
+  }
+  & .segmented label:has(input:checked) {
+    background: rgb(99 99 102 / 90%);
+    box-shadow: 0 3px 8px rgb(0 0 0 / 35%);
+  }
+  & .advice {
+    color: rgb(242 245 250 / 90%);
+  }
+  & :is(.hint, .sheet dt) {
+    color: var(--secondary);
+  }
+  & .compare .dim {
+    color: rgb(242 245 250 / 60%);
+  }
+  & .meter-track {
+    stroke: rgb(235 235 245 / 14%);
+  }
+  & .nav-inline {
+    background: linear-gradient(rgb(7 13 34 / 60%), rgb(7 13 34 / 0%));
+  }
+  & .error {
+    background: rgb(60 22 24 / 85%);
+    color: #ffb4ab;
+  }
+  & .is-loading .card::after {
+    background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 10%) 50%, transparent 70%);
+  }
+  & .skeleton .bar {
+    background: linear-gradient(100deg, var(--fill) 30%, rgb(255 255 255 / 18%) 50%, var(--fill) 70%) 0 0 / 300% 100%;
+  }
+  & .icon-button:active {
+    background: rgb(255 255 255 / 12%);
+  }
+  & .analyze-steps li::before {
+    border-color: rgb(235 235 245 / 25%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="dark"] :is(.card, .glass, .nav-inline) {
+    background: rgb(28 30 40 / 97%);
+  }
+}
+
+/* ---------- 髪の警報・注意報 ---------- */
+
+/* 色は気象庁の注意報（黄）・警報（赤）・特別警報（紫）にそろえる */
+.alert-advisory {
+  --alert-bg: #f2e700;
+  --alert-fg: #1c1a00;
+}
+.alert-warning {
+  --alert-bg: #ff2800;
+  --alert-fg: #fff;
+}
+.alert-emergency {
+  --alert-bg: #7a12b8;
+  --alert-fg: #fff;
+}
+
+.alert-band {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--alert-bg);
+  color: var(--alert-fg);
+  text-align: start;
+  box-shadow: 0 6px 20px rgb(11 26 43 / 18%);
+  cursor: pointer;
+  animation: alert-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+
+  & strong {
+    font-size: 17px;
+    font-weight: 800;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--high);
+    outline-offset: 2px;
+  }
+}
+.alert-typhoon {
+  margin-inline-start: auto;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 特別警報は、帯がゆっくり明滅する */
+.alert-band.alert-emergency {
+  animation:
+    alert-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3),
+    alert-pulse 1.6s ease-in-out 0.5s infinite;
+}
+
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+    scale: 0.96;
+  }
+}
+@keyframes alert-pulse {
+  50% {
+    box-shadow:
+      0 0 0 6px rgb(122 18 184 / 30%),
+      0 6px 20px rgb(11 26 43 / 18%);
+  }
+}
+
+/* 明日の行では、色の点と名前だけ */
+.alert-text {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--secondary);
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--alert-bg);
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 25%);
+  }
+}
+.row .row-eq:has(.alert-text) {
+  display: grid;
+  gap: 2px;
+}
+
+.alert-table dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.alert-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--alert-bg);
+}
+
+/* ---------- 2026 達成 ---------- */
+
+.caption-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+
+  & canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+.celebration-text {
+  display: grid;
+  justify-items: center;
+  margin: 0 0 12vh;
+  padding: 22px 36px 20px;
+  border-radius: 32px;
+  background: var(--high);
+  color: #fff;
+  box-shadow: 0 16px 48px rgb(0 60 140 / 40%);
+  animation: celebrate 3.2s ease forwards;
+
+  & b {
+    font-family: var(--font-rounded);
+    font-size: 88px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  & span {
+    font-size: 28px;
+    font-weight: 800;
+  }
+  & small {
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+@keyframes celebrate {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  15% {
+    opacity: 1;
+    scale: 1.08;
+  }
+  25% {
+    scale: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.achieve-sum {
+  display: flex;
+  gap: 18px;
+  margin: 4px 0 14px;
+  font-size: 13px;
+  color: var(--secondary);
+
+  & b {
+    margin-inline-end: 2px;
+    font-family: var(--font-rounded);
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--label);
+  }
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px 0;
+  justify-items: center;
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-week {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--secondary);
+}
+.calendar-day {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 14px;
+
+  &.is-forecast {
+    box-shadow: inset 0 0 0 2px var(--high);
+    font-weight: 700;
+  }
+  &.is-care {
+    border: 2px dashed var(--high);
+    font-weight: 700;
+  }
+  &.is-actual {
+    background: var(--high);
+    color: #fff;
+    font-weight: 800;
+  }
+  &.is-today:not(.is-actual) {
+    color: var(--high);
+    font-weight: 800;
+  }
+  &.legend {
+    width: 12px;
+    height: 12px;
+    vertical-align: -1px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+/* ---------- 対策文の作成中・対策のスイッチ ---------- */
+
+.advice-pending {
+  color: var(--secondary);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pending 1.4s ease-in-out infinite;
+  }
+}
+@keyframes pending {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* iPhone の Safari では switch 属性で iOS のスイッチになる。ほかのブラウザーはチェックボックス */
+.care {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  & input {
+    margin: 0;
+    accent-color: var(--high);
+  }
+  & b {
+    margin-inline-start: auto;
+    font-family: var(--font-rounded);
+    color: var(--secondary);
+    transition: color 0.2s;
+  }
+  &:has(input:checked) b {
+    color: var(--high);
+  }
+}
+
+/* 今日のカードの右上の操作（読み上げ・頭上の空・達成の記録） */
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 4px 14px;
+
+  & .link-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+  & svg {
+    width: 15px;
+    height: 13px;
+  }
+}
+
+/* キャスターの字幕。タブバーのすぐ上に出す */
+.caster-caption {
+  --glass-tint: rgb(20 24 36 / 72%);
+  position: fixed;
+  inset: auto 12px calc(87px + max(16px, env(safe-area-inset-bottom)));
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  padding: 10px 16px 12px;
+  border-radius: 20px;
+  color: #fff;
+  background: var(--glass-tint);
+  backdrop-filter: blur(16px) saturate(1.4);
+  text-align: start;
+  pointer-events: none;
+
+  & p {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+}
+/* 広い画面では、幅 390px の内側に左右 12px の余白を残す */
+@media (width > 440px) {
+  .caster-caption {
+    max-width: calc(390px - 24px);
+    margin-inline: auto;
+  }
+}
+.caster-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffd60a;
+}
+.head-sky .caster-caption {
+  bottom: calc(190px + max(12px, env(safe-area-inset-bottom)));
+}
+.head-sky .caster-button svg {
+  width: 18px;
+  height: 16px;
+  margin-inline-end: 6px;
+  vertical-align: -2px;
+}
+
+/* 頭上の空。位置と幅は HeadSky が毎フレーム書く */
+.sky-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 240px;
+  aspect-ratio: 2 / 1.6;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  will-change: transform;
+}
+.sky-cloud {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 25%));
+  animation: cloud-bob 4s ease-in-out infinite;
+}
+@keyframes cloud-bob {
+  50% {
+    translate: 0 -6px;
+  }
+}
+.sky-sun {
+  position: absolute;
+  top: -8%;
+  right: 6%;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe66d 55%, rgb(255 214 10 / 0%) 72%);
+  animation: sun-glow 3s ease-in-out infinite;
+}
+@keyframes sun-glow {
+  50% {
+    scale: 1.1;
+  }
+}
+.sky-rain {
+  position: absolute;
+  /* 雲の下の縁（高さの 6 割あたり）から降らせる */
+  inset: 60% 16% 0;
+  overflow: hidden;
+
+  & i {
+    position: absolute;
+    top: -20%;
+    width: 2px;
+    height: 18%;
+    border-radius: 1px;
+    background: rgb(170 210 255 / 85%);
+    animation: rain-fall 0.8s linear infinite;
+  }
+}
+.is-warning .sky-rain i,
+.is-emergency .sky-rain i {
+  width: 3px;
+  animation-duration: 0.5s;
+}
+@keyframes rain-fall {
+  to {
+    translate: -6px 600%;
+  }
+}
+.sky-bolt {
+  position: absolute;
+  top: 52%;
+  left: 44%;
+  width: 14%;
+  opacity: 0;
+  filter: drop-shadow(0 0 10px #ffd60a);
+  animation: bolt 3.2s steps(1) infinite;
+}
+@keyframes bolt {
+  0%,
+  6%,
+  10% {
+    opacity: 1;
+  }
+  4%,
+  8%,
+  14% {
+    opacity: 0;
+  }
+}
+.sky-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: sky-flash 3.2s steps(1) infinite;
+}
+@keyframes sky-flash {
+  0%,
+  6% {
+    opacity: 0.35;
+  }
+  4%,
+  10% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-cloud,
+  .sky-sun,
+  .sky-rain i,
+  .sky-bolt,
+  .sky-flash {
+    animation: none;
+  }
+  .sky-bolt {
+    opacity: 1;
+  }
+}
+
+/* 背景の 2 本の 1013 hPa 等圧線（Isobars）。髪の線は --isobar-off だけ下にずれ、2026 に届くと重なる */
+.isobars {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* 空の線は、状態バーのすぐ下（見出しの上の空いた帯）を通す */
+.isobar {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top) + 6px) 0 auto;
+  height: 30px;
+  transition: translate 1.2s cubic-bezier(0.3, 1.3, 0.5, 1);
+
+  &.is-hair {
+    translate: 0 var(--isobar-off);
+  }
+}
+.isobar-wave {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 200vw;
+  height: 100%;
+  overflow: visible;
+  animation: isobar-drift 48s linear infinite;
+
+  & path {
+    fill: none;
+    stroke: rgb(255 255 255 / 60%);
+    stroke-width: 2;
+    stroke-dasharray: 10 6;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 15%));
+    transition: stroke 0.6s;
+  }
+}
+.is-hair .isobar-wave {
+  animation-duration: 36s;
+}
+@keyframes isobar-drift {
+  to {
+    transform: translateX(-100vw);
+  }
+}
+.isobar-label {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  translate: 0 -50%;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 14%);
+  font-family: var(--font-rounded);
+  font-size: 11px;
+  font-weight: 800;
+  color: rgb(255 255 255 / 85%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+  font-variant-numeric: tabular-nums;
+}
+.is-hair .isobar-label {
+  right: auto;
+  left: 12px;
+}
+/* 重なったら 1 本の金色の線に見せる（流れる速さもそろえる） */
+.isobars.is-merged {
+  & .isobar-wave {
+    animation-duration: 48s;
+
+    & path {
+      stroke: #ffd60a;
+      stroke-dasharray: none;
+      filter: drop-shadow(0 0 6px rgb(255 214 10 / 80%));
+    }
+  }
+  & .is-hair .isobar-label {
+    opacity: 0;
+  }
+  & .is-sky .isobar-label {
+    color: #ffe66d;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .isobar-wave {
+    animation: none;
+  }
+}
+
+/* シェアカードの見本 */
+.share-preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  max-height: 50dvh;
+  margin: 4px auto 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: rgb(0 0 0 / 6%);
+
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+.share-making {
+  margin: 0;
+  font-size: 15px;
+  color: var(--secondary);
+}
+
+/* 全国の髪気圧ランキング */
+.rank-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+
+  & p {
+    display: grid;
+    margin: 0;
+  }
+  & small {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--secondary);
+  }
+  & b {
+    font-size: 24px;
+    font-weight: 800;
+  }
+  & .rank-total {
+    font-family: var(--font-rounded);
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary);
+  }
+  & .rank-note {
+    grid-column: 1 / -1;
+  }
+}
+.rank-summary.is-single {
+  grid-template-columns: 1fr;
+}
+.rank-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.rank-list {
+  padding-block: 4px;
+
+  /* 行どうしで列の幅をそろえる（subgrid） */
+  & ol {
+    display: grid;
+    grid-template-columns: 22px auto 1fr auto;
+    column-gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding-block: 10px;
+
+    & + li {
+      border-top: 0.5px solid var(--separator, rgb(60 60 67 / 18%));
+    }
+  }
+  & .is-achieved .rank-no {
+    color: #fff;
+    background: #e0a106;
+  }
+}
+.rank-no {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-family: var(--font-rounded);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--secondary);
+  background: rgb(120 120 128 / 14%);
+}
+.rank-city {
+  display: grid;
+  gap: 1px;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.rank-eq {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  font-family: var(--font-rounded);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+
+  & b {
+    font-size: 15px;
+    color: var(--label);
+  }
+}
+/* 合計のバー。1940〜2060 を表し、71.6% の目盛りが 2026 */
+.rank-bar {
+  position: relative;
+  order: 2;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(120 120 128 / 16%);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--v) * 100%);
+    border-radius: inherit;
+    background: var(--low);
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -3px auto -3px 71.6%;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--high);
+  }
+  .is-achieved &::before {
+    background: #e0a106;
+  }
+}
+.rank-gap {
+  min-width: 40px;
+  font-family: var(--font-rounded);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: end;
+}
+
+/* みんなのランキング：参加の入力 */
+.board-form {
+  display: grid;
+  gap: 8px;
+
+  & .button {
+    margin-block: 6px 2px;
+  }
+}
+.board-anon {
+  margin-top: 4px;
+}
+.board-rename {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+
+  & input {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--label);
+    background: var(--fill);
+
+    &:focus-visible {
+      outline: 2px solid var(--high);
+    }
+  }
+  & .button {
+    margin-block: 2px 0;
+  }
+}
+.board-done {
+  display: grid;
+  gap: 8px;
+
+  & .button {
+    margin-block: 6px 2px;
+  }
+}
+.board-rank {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 4px 0 8px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--fill);
+
+  & small {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--secondary);
+  }
+  & b {
+    font-family: var(--font-rounded);
+    font-size: 32px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+
+    & span {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+  }
+}
+.board-draft {
+  margin: 4px 0;
+  font-family: var(--font-rounded);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  & small {
+    margin-inline-start: 6px;
+    font-size: 13px;
+    color: var(--secondary);
+
+    &.high {
+      font-weight: 800;
+      color: var(--high);
+    }
+  }
+}
+.board-name {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--secondary);
+
+  & input {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--label);
+    background: var(--fill);
+
+    &:focus-visible {
+      outline: 2px solid var(--high);
+    }
+  }
+}
+.rank-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--secondary);
+}
+/* 自分の行。subgrid の行は余白をずらせないので、影を広げて色の帯を左右にはみ出させる */
+.rank-list .is-mine {
+  border-radius: 10px;
+  background: rgb(10 132 255 / 10%);
+  box-shadow: 0 0 0 8px rgb(10 132 255 / 10%);
+}
